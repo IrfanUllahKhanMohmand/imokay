@@ -2,6 +2,7 @@ import express from "express";
 
 import {
   ImOkayStore,
+  serializeAlert,
   serializeCheckIn,
   serializeUser,
 } from "./store/imokay-store.js";
@@ -89,6 +90,42 @@ export function createApp(store = new ImOkayStore()) {
       return;
     }
     res.json(store.listCheckIns(req.params.userId).map(serializeCheckIn));
+  });
+
+  app.post("/users/:userId/evaluate", (req, res) => {
+    try {
+      const at =
+        typeof req.body?.at === "string" ? new Date(req.body.at) : new Date();
+      if (Number.isNaN(at.getTime())) {
+        res.status(400).json({ error: "invalid at timestamp" });
+        return;
+      }
+      const result = store.evaluateMissed(req.params.userId, at);
+      if (result.status === "missed") {
+        res.status(201).json({
+          status: result.status,
+          alerts: result.alerts.map(serializeAlert),
+        });
+        return;
+      }
+      res.json(result);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "invalid evaluation";
+      const status =
+        message === "user not found" || message === "window not found"
+          ? 404
+          : 400;
+      res.status(status).json({ error: message });
+    }
+  });
+
+  app.get("/users/:userId/alerts", (req, res) => {
+    if (!store.getUser(req.params.userId)) {
+      res.status(404).json({ error: "user not found" });
+      return;
+    }
+    res.json(store.listAlerts(req.params.userId).map(serializeAlert));
   });
 
   return app;

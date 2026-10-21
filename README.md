@@ -40,6 +40,8 @@ POST /users/:id/contacts
 GET  /users/:id/contacts
 POST /users/:id/check-ins
 GET  /users/:id/check-ins
+POST /users/:id/evaluate   { "at": "optional ISO time" }
+GET  /users/:id/alerts
 ```
 
 ## Repo
